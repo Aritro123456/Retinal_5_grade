@@ -1,0 +1,349 @@
+.consult-page {
+  --consult-ink: #152b2a;
+  --consult-muted: #4e6563;
+  --consult-border: #cddfdb;
+  --consult-accent: #075b4c;
+  min-height: 100vh;
+  color: var(--consult-ink);
+  background: linear-gradient(135deg, #e3f1ec, #f6faf9 55%);
+  color-scheme: light;
+}
+
+.consult-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px max(20px, calc((100% - 1080px) / 2));
+  border-bottom: 1px solid var(--consult-border);
+  background: #fafffd;
+}
+
+.consult-brand, .consult-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: 600;
+}
+
+.consult-brand {
+  font-size: 20px;
+  letter-spacing: -.045em;
+}
+
+.consult-brand span, .consult-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  color: var(--consult-accent);
+  background: #dbefe7;
+}
+
+.consult-back, .consult-text-button {
+  color: var(--consult-accent);
+  font-size: 14px;
+}
+
+.consult-page .consult-main {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: clamp(32px, 6vw, 68px) 20px 44px;
+}
+
+.consult-intro h1 {
+  font-size: clamp(33px, 5vw, 55px);
+  font-weight: 640;
+  line-height: 1.08;
+  letter-spacing: -.055em;
+}
+
+.consult-intro p, .consult-card p {
+  margin-top: 9px;
+  color: var(--consult-muted);
+}
+
+.consult-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 310px) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(14px, 3vw, 26px);
+  margin-top: 28px;
+}
+
+.consult-summary, .consult-card {
+  border: 1px solid var(--consult-border);
+  border-radius: 19px;
+  background: #fff;
+  box-shadow: 0 12px 32px #16433a0b;
+  overflow: hidden;
+}
+
+.consult-summary img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: center 38%;
+}
+
+.consult-summary-body, .consult-card {
+  padding: clamp(20px, 3vw, 32px);
+}
+
+.consult-summary h2, .consult-card h2 {
+  font-size: 23px;
+  font-weight: 650;
+  letter-spacing: -.025em;
+}
+
+.consult-summary ul {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  margin: 18px 0 0;
+  list-style: none;
+  color: var(--consult-muted);
+  font-size: 14px;
+}
+
+.consult-summary li, .consult-selection, .consult-footnote {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.consult-summary li svg, .consult-selection svg, .consult-footnote svg {
+  flex: none;
+  color: var(--consult-accent);
+}
+
+.consult-card h2 { margin-top: 12px; }
+
+.consult-card form {
+  display: grid;
+  gap: 12px;
+  margin-top: 19px;
+}
+
+.consult-card form > label, .consult-times legend {
+  font-weight: 650;
+  font-size: 14px;
+}
+
+.consult-card select {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid var(--consult-border);
+  border-radius: 9px;
+  background: #f8fcfa;
+  color: var(--consult-ink);
+}
+
+.consult-times {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 9px 0 0;
+}
+
+.consult-times legend span {
+  margin-left: 6px;
+  color: var(--consult-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.consult-times > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
+  gap: 9px;
+  margin-top: 8px;
+}
+
+.consult-slot { position: relative; }
+
+.consult-slot input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.consult-slot span {
+  display: grid;
+  place-items: center;
+  min-height: 46px;
+  padding: 8px;
+  border: 1px solid var(--consult-border);
+  border-radius: 9px;
+  background: #fff;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.consult-slot input:checked + span {
+  border-color: var(--consult-accent);
+  color: var(--consult-accent);
+  background: #e3f4ed;
+  font-weight: 650;
+}
+
+.consult-slot input:focus-visible + span, .consult-page :is(a, button, select):focus-visible {
+  outline: 2px solid var(--consult-accent);
+  outline-offset: 3px;
+}
+
+.consult-confirm, .consult-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.consult-confirm {
+  justify-content: space-between;
+  padding-top: 16px;
+  border-top: 1px solid var(--consult-border);
+}
+
+.consult-confirm p { margin: 0; font-size: 14px; }
+
+.consult-page :is(.primary, .secondary) {
+  min-height: 44px;
+  padding: 10px 15px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.consult-page .primary {
+  background: var(--consult-accent);
+  color: #fff;
+}
+
+.consult-page .primary:hover:not(:disabled) { background: #06493e; }
+
+.consult-page .secondary {
+  background: #fff;
+  border: 1px solid var(--consult-border);
+  color: var(--consult-accent);
+}
+
+.consult-text-button {
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 0 2px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.consult-card .consult-selection {
+  padding: 12px;
+  border: 1px solid var(--consult-border);
+  border-radius: 9px;
+  background: #f5fbf8;
+  color: var(--consult-ink);
+  font-weight: 600;
+}
+
+.consult-page .consult-demo {
+  margin-top: 18px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: #fff5de;
+  color: #624719;
+  font-size: 13px;
+}
+
+.consult-card .consult-error { color: #983828; }
+
+.consult-footnote {
+  margin-top: 16px;
+  color: var(--consult-muted);
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  .consult-layout { grid-template-columns: 1fr; }
+  .consult-summary img { display: none; }
+  .consult-summary ul { display: flex; flex-wrap: wrap; }
+  .consult-confirm .primary { width: 100%; }
+}
+
+.consult-doctors {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 14px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.consult-doctors label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--consult-border);
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.consult-doctors label:has(input:checked) {
+  border-color: var(--consult-accent);
+  background: #edf8f3;
+}
+
+.consult-doctors input {
+  margin: 4px 0 0;
+  accent-color: var(--consult-accent);
+}
+
+.consult-doctors strong, .consult-doctors small {
+  display: block;
+}
+
+.consult-doctors strong { font-size: 14px; }
+.consult-doctors small { color: var(--consult-muted); }
+
+.portal-nav, .portal-appointment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+}
+
+.portal-appointments > .primary, .portal-appointments > .consult-back {
+  justify-self: start;
+}
+
+.portal-appointment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 8px;
+  padding: 16px;
+  border: 1px solid var(--consult-border);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+
+.portal-appointment h3 { font-weight: 650; }
+
+.portal-appointment p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.portal-appointment p svg { flex: none; color: var(--consult-accent); }
+.portal-appointment-actions > span { font-size: 14px; color: var(--consult-muted); }

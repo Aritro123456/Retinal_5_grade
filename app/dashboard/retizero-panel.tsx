@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { Activity, LoaderCircle } from 'lucide-react';
 import { apiBase } from '../../lib/diabetes-api';
 import { parseRetiZero } from '../../lib/retizero';
 import type { RetiZeroResult } from '../../lib/retizero';
@@ -24,9 +25,10 @@ export default function RetiZeroPanel({image,hash,savedResult,onResult,onError,s
    if(!response.ok)throw Error(response.status===503?'Model_Retina is unavailable. Install the official checkpoint and runtime on the backend.':response.status===422?'The API rejected this image. Use a valid JPEG or PNG.':response.status===413?'Image exceeds 10 MB.':`API request failed (HTTP ${response.status}).`);
    const data=await response.json();if(controller.signal.aborted)return;
    if (simple) {
-    if (!Number.isInteger(data?.grade) || data.grade < 0 || data.grade >= drLabels.length) throw Error('Invalid diabetic retinopathy grade.');
-    setGrade(data.grade);
-    onGrade?.(data.grade);
+    const nextGrade = data && typeof data === 'object' && 'grade' in data ? data.grade : null;
+    if (typeof nextGrade !== 'number' || !Number.isInteger(nextGrade) || nextGrade < 0 || nextGrade >= drLabels.length) throw Error('Invalid diabetic retinopathy grade.');
+    setGrade(nextGrade);
+    onGrade?.(nextGrade);
    }
    else if(predict){const parsed=parseRetiZero(data,hash??'');setResult(parsed);onResult?.(parsed);setMessage('Image processed.');}
    else{if(!data||typeof data!=='object'||!('status' in data)||data.status!=='ok'||!('model_ready' in data)||typeof data.model_ready!=='boolean')throw Error('Unexpected Model_Retina health response.');setMessage(data.model_ready?'Model_Retina ready.':'API connected; Model_Retina weights/runtime are not loaded.');}
@@ -37,16 +39,23 @@ export default function RetiZeroPanel({image,hash,savedResult,onResult,onError,s
  const topDisease=result?.scores.reduce((top,score)=>!top||score.score>top.score?score:top,null as RetiZeroResult['scores'][number]|null)?.label;
  if (simple) {
   return (
-   <section className="simple-result" aria-labelledby="image-result">
-    <h2 id="image-result">Image result</h2>
-    <div role="status">
+   <section className="simple-card simple-result" aria-labelledby="image-result">
+    <header className="simple-card-header">
+     <span className="consult-icon"><Activity size={21} aria-hidden="true"/></span>
+     <h2 id="image-result">Diabetic retinopathy estimate</h2>
+    </header>
+    <div className={grade !== null ? 'simple-result-body has-grade' : 'simple-result-body'} role="status">
      {grade !== null ? (
       <>
-       <p>Estimated grade {grade} of 4</p>
+       <p className="simple-grade-label">Estimated grade {grade} of 4</p>
        <strong>{drLabels[grade]}</strong>
+       <div className="simple-grade-scale" aria-hidden="true">
+        {drLabels.map((label, index) => <span key={label} data-selected={index === grade}>{index}</span>)}
+       </div>
        <p>{grade === 0 ? 'This result cannot rule out diabetic retinopathy or other eye conditions.' : 'An eye care professional can confirm the grade.'}</p>
       </>
-     ) : <p>{gradeFailed ? 'We couldn’t grade this image. Try again or choose another image.' : 'Analyzing your image…'}</p>}
+     ) : image && !gradeFailed ? <p className="simple-result-status"><LoaderCircle size={19} aria-hidden="true"/> Analyzing your image…</p>
+      : <p>{gradeFailed ? 'We couldn’t grade this image. Try again or choose another image.' : 'The estimated grade will appear here after you upload an image.'}</p>}
     </div>
     {gradeFailed && <button type="button" className="secondary" onClick={() => void run(true)}>Try again</button>}
    </section>

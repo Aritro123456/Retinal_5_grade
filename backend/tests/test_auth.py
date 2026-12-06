@@ -33,3 +33,25 @@ def test_account_session_and_reset(tmp_path, monkeypatch):
         assert client.post("/auth/logout", headers=headers).status_code == 200
         assert client.get("/auth/check").status_code == 401
         assert client.post("/auth/login", json=credentials).status_code == 403
+
+
+def test_doctor_registration_requires_single_use_invitation(tmp_path, monkeypatch):
+    monkeypatch.setattr(auth, "DB_PATH", tmp_path / "auth.sqlite3")
+    monkeypatch.setattr(auth, "APP_ORIGIN", "https://testserver")
+    monkeypatch.setenv("CONSULTATION_DOCTOR_NAME", "Test clinician")
+    code = "a-test-invitation-123456789"
+    monkeypatch.setenv("DOCTOR_SIGNUP_INVITES", '{"clinic":"' + code + '"}')
+    auth.attempts.clear()
+    headers = {"Origin": "https://testserver"}
+    credentials = {"email": "doctor@example.org", "password": "long-test-password"}
+    with TestClient(app, base_url="https://testserver") as client:
+        assert client.post("/auth/register-doctor", headers=headers, json={
+            **credentials, "invitation": "incorrect-invitation-123456",
+        }).status_code == 403
+        assert client.post("/auth/register-doctor", headers=headers, json={
+            **credentials, "invitation": code,
+        }).status_code == 201
+        assert client.post("/auth/register-doctor", headers=headers, json={
+            **credentials, "email": "another@example.org", "invitation": code,
+        }).status_code == 409
+        assert client.post("/auth/login", headers=headers, json=credentials).json()["role"] == "doctor"

@@ -19,7 +19,15 @@ For the RetiZero disease ranking, open **Research workspace**. Once [RetiZero he
 python backend/check_local_inference.py backend/local-runtime/retina.jpg http://127.0.0.1:3001/api
 ```
 
-The frontend and API share the same localhost origin. The Compose dashboard is a local research demo with no sign-in required. Run `docker compose down` to stop both services.
+The frontend and API share the same localhost origin. The retinal image check is accessible from the dashboard. Patients sign in before booking and can reopen saved bookings under **My appointments**. Run `docker compose down` to stop both services.
+
+Use **Book a consultation** to reserve a 30-minute appointment and copy the shared appointment link. Both participants use that link to access the same video room. Demo rooms can be joined immediately. For an appointment with a configured clinician, the room opens ten minutes before the appointment. The default Jitsi service requires the host to sign in to start the call. Appointment times use India Standard Time, and reservations persist in the Docker SQLite volume. The booking flow does not send retinal images to the video service.
+
+The default schedule uses the fictional roster. Patients can register directly on localhost, where email verification is disabled for the demo. Doctor accounts are provisioned by the server operator. Run `docker compose exec backend python -m app.provision_doctor meera doctor@example.org` and enter a password at the prompt. Use `meera`, `arjun`, or `kavya` for demo profiles, or `clinic` once a clinician is configured. Patients and doctors use `/login/`. The account role determines which portal opens after sign-in. Doctors see their assigned patients and appointment and joining times.
+
+Set `CONSULTATION_DOCTOR_NAME` and `CONSULTATION_VIDEO_ORIGIN` for your clinician and approved Jitsi host. Confirm the clinician can cover the configured hours before opening bookings. A shared deployment requires HTTPS reachable by both participants and SMTP for patient email verification. The current flow does not send invitations automatically.
+
+To enable **Create doctor account** for an unclaimed doctor profile, set `DOCTOR_SIGNUP_INVITES` to a JSON object mapping the doctor ID to a random invitation code of at least 24 characters. For example, configure the `clinic` key after setting `CONSULTATION_DOCTOR_NAME`. Share the code privately with that doctor. Each profile can be claimed once.
 
 # Nginx deployment
 

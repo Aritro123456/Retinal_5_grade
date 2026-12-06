@@ -14,6 +14,7 @@ from .predictor import ModelUnavailableError, Predictor
 from .schemas import HealthResponse, PredictionRequest, PredictionResponse
 from .retina_supervised import SupervisedRetina, router as retina_router
 from .dr_grading import AptosGrader
+from .consultations import init_consultations, router as consultations_router
 
 
 logger = logging.getLogger(__name__)
@@ -23,6 +24,7 @@ MODEL_PATH = Path(os.getenv("MODEL_PATH", Path(__file__).parents[1] / "models" /
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    init_consultations()
     predictor = Predictor(MODEL_PATH)
     try:
         predictor.load()
@@ -50,6 +52,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Diabetes Prediction API", version="1.0.0", lifespan=lifespan)
 app.include_router(auth_router)
 app.include_router(retina_router)
+app.include_router(consultations_router)
 
 frontend_origins = os.getenv("FRONTEND_ORIGINS", os.getenv("FRONTEND_ORIGIN", "http://localhost:3000,http://127.0.0.1:3000,https://aritro123456.github.io"))
 app.add_middleware(

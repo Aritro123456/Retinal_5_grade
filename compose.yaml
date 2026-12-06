@@ -6,10 +6,14 @@ services:
     environment:
       APP_ORIGIN: http://127.0.0.1:3001
       AUTH_DB_PATH: /data/auth.sqlite3
+      LOCAL_PATIENT_SIGNUP: "1"
+      DOCTOR_SIGNUP_INVITES: ${DOCTOR_SIGNUP_INVITES:-}
       RETIZERO_SOURCE: /opt/RetiZero
       RETIZERO_CHECKPOINT: /models/RetiZero.pth
       APTOS_DR_CHECKPOINT: /models/aptos-resnet50-state.pth
       HF_HOME: /hf-cache
+      CONSULTATION_DOCTOR_NAME: ${CONSULTATION_DOCTOR_NAME:-}
+      CONSULTATION_VIDEO_ORIGIN: ${CONSULTATION_VIDEO_ORIGIN:-https://meet.jit.si}
     volumes:
       - type: bind
         source: ./backend/vendor/RetiZero

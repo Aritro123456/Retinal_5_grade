@@ -1,4 +1,6 @@
 import hashlib
+import hmac
+import json
 import os
 import secrets
 import smtplib
@@ -28,6 +30,10 @@ attempts: dict[str, deque[float]] = defaultdict(deque)
 class Credentials(BaseModel):
     email: EmailStr = Field(max_length=254)
     password: str = Field(min_length=12, max_length=1024)
+
+
+class DoctorCredentials(Credentials):
+    invitation: str = Field(min_length=24, max_length=128)
 
 
 class EmailOnly(BaseModel):
@@ -71,6 +77,12 @@ def init_db():
                 expires INTEGER NOT NULL
             );
         """)
+        columns = {row["name"] for row in db.execute("PRAGMA table_info(users)")}
+        if "role" not in columns:
+            db.execute("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'patient'")
+        if "doctor_id" not in columns:
+            db.execute("ALTER TABLE users ADD COLUMN doctor_id TEXT")
+        db.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_doctor_id ON users(doctor_id)")
 
 
 def token_hash(token: str) -> str:
@@ -125,7 +137,21 @@ def session_user(request: Request):
     if not token:
         return None
     with database() as db:
-        return db.execute("SELECT users.id, users.email FROM sessions JOIN users ON users.id=sessions.user_id WHERE sessions.hash=? AND sessions.expires>? AND users.verified=1", (token_hash(token), int(time.time()))).fetchone()
+        return db.execute("SELECT users.id, users.email, users.role, users.doctor_id FROM sessions JOIN users ON users.id=sessions.user_id WHERE sessions.hash=? AND sessions.expires>? AND users.verified=1", (token_hash(token), int(time.time()))).fetchone()
+
+
+def require_user(request: Request):
+    user = session_user(request)
+    if user is None:
+        raise HTTPException(401, "Sign in to continue.")
+    return user
+
+
+@router.get("/session")
+def session(request: Request, response: Response):
+    user = require_user(request)
+    response.headers["Cache-Control"] = "no-store"
+    return {"email": user["email"], "role": user["role"]}
 
 
 @router.get("/check")
@@ -141,16 +167,21 @@ def register(payload: Credentials, request: Request):
     limit(request, "register", 3)
     email = normalized_email(payload.email)
     with database() as db:
-        existing = db.execute("SELECT id,password_hash,verified FROM users WHERE email=?", (email,)).fetchone()
+        existing = db.execute("SELECT id,password_hash,verified,role FROM users WHERE email=?", (email,)).fetchone()
         if existing:
             try:
-                if existing["verified"] or not hasher.verify(existing["password_hash"], payload.password):
+                if existing["role"] != "patient" or existing["verified"] or not hasher.verify(existing["password_hash"], payload.password):
                     return {"message": "If registration is available, check your email."}
             except VerifyMismatchError:
                 return {"message": "If registration is available, check your email."}
             user_id = existing["id"]
         else:
             user_id = db.execute("INSERT INTO users(email,password_hash) VALUES (?,?)", (email, hasher.hash(payload.password))).lastrowid
+        if os.getenv("LOCAL_PATIENT_SIGNUP") == "1" and APP_ORIGIN in {
+            "http://127.0.0.1:3001", "http://localhost:3001",
+        }:
+            db.execute("UPDATE users SET verified=1 WHERE id=?", (user_id,))
+            return {"message": "Patient account created. Sign in to book an appointment."}
         token = issue_token(db, user_id, "verify")
         try:
             send_link(email, "verify", token)
@@ -170,12 +201,39 @@ def verify(token: str):
     return RedirectResponse("/login/?verified=1", status_code=303)
 
 
+@router.post("/register-doctor", status_code=201)
+def register_doctor(payload: DoctorCredentials, request: Request):
+    check_origin(request)
+    limit(request, "register-doctor", 5)
+    from .consultations import roster
+
+    try:
+        invites = json.loads(os.getenv("DOCTOR_SIGNUP_INVITES") or "{}")
+        if not isinstance(invites, dict):
+            raise ValueError
+    except ValueError:
+        raise HTTPException(503, "Doctor registration is unavailable.") from None
+    doctor = next((doctor for doctor in roster()
+                   if isinstance(code := invites.get(doctor.id), str)
+                   and len(code) >= 24
+                   and hmac.compare_digest(code.encode(), payload.invitation.encode())), None)
+    if doctor is None:
+        raise HTTPException(403, "This doctor invitation is invalid or unavailable.")
+    try:
+        with database() as db:
+            db.execute("INSERT INTO users (email,password_hash,verified,role,doctor_id) VALUES (?,?,1,'doctor',?)",
+                       (normalized_email(payload.email), hasher.hash(payload.password), doctor.id))
+    except sqlite3.IntegrityError:
+        raise HTTPException(409, "This invitation or email is already in use.") from None
+    return {"message": "Doctor account created. You can now sign in."}
+
+
 @router.post("/login")
 def login(payload: Credentials, request: Request, response: Response):
     check_origin(request)
     limit(request, "login")
     with database() as db:
-        row = db.execute("SELECT id,password_hash,verified FROM users WHERE email=?", (normalized_email(payload.email),)).fetchone()
+        row = db.execute("SELECT id,password_hash,verified,role FROM users WHERE email=?", (normalized_email(payload.email),)).fetchone()
         try:
             valid = bool(row and hasher.verify(row["password_hash"], payload.password))
         except VerifyMismatchError:
@@ -186,7 +244,7 @@ def login(payload: Credentials, request: Request, response: Response):
         db.execute("INSERT INTO sessions VALUES (?,?,?)", (token_hash(token), row["id"], int(time.time()) + SESSION_SECONDS))
     response.set_cookie("rr_session", token, max_age=SESSION_SECONDS, httponly=True, secure=COOKIE_SECURE, samesite="lax", path="/")
     response.headers["Cache-Control"] = "no-store"
-    return {"ok": True}
+    return {"ok": True, "role": row["role"]}
 
 
 @router.post("/logout")

@@ -9,6 +9,9 @@ import type { Quality, Prediction, Run } from '../../lib/analysis';
 import { CaseTools, EvaluationTools, Heatmap } from './features';
 import './features.css';
 import './simple-dashboard.css';
+import Consultations, { appointmentReference } from './consultations';
+import AppointmentPortal from './appointment-portal';
+import type { Account } from './appointment-portal';
 import { homeUrl } from '../../lib/site-paths';
 import DiabetesPanel from './diabetes-panel';
 import RetiZeroPanel from './retizero-panel';
@@ -25,6 +28,9 @@ const grades = ['No DR', 'Mild NPDR', 'Moderate NPDR', 'Severe NPDR', 'Prolifera
 
 export default function Home() {
  const [advanced, setAdvanced] = useState(false);
+ const [consultations, setConsultations] = useState(false);
+ const [portal, setPortal] = useState<'patient' | 'doctor' | null>(null);
+ const [account, setAccount] = useState<Account | null>();
  const [tab, setTab] = useState('Workspace');
  const [cases, setCases] = useState(initial);
  const [selected, setSelected] = useState('DEMO-001');
@@ -42,6 +48,21 @@ export default function Home() {
  const current = cases.find(c => c.id === selected)!;
  const reviewed = cases.filter(c => c.status === 'Reviewed').length;
  useEffect(() => () => urls.current.forEach(URL.revokeObjectURL), []);
+ useEffect(() => {
+  if (appointmentReference() || window.location.hash === '#consultations') setConsultations(true);
+  const requested = new URLSearchParams(window.location.search).get('portal');
+  if (requested === 'doctor' || requested === 'patient') setPortal(requested);
+  const controller = new AbortController();
+  fetch('/auth/session', { cache: 'no-store', signal: controller.signal })
+   .then(async response => {
+    const user = response.ok ? await response.json() as Account : null;
+    if (controller.signal.aborted) return;
+    setAccount(user);
+    if (user?.role === 'doctor') setPortal('doctor');
+   })
+   .catch(() => { if (!controller.signal.aborted) setAccount(null); });
+  return () => controller.abort();
+ }, []);
  useEffect(() => {
   if (!modal) return;
   const previous = document.activeElement as HTMLElement | null;
@@ -89,33 +110,54 @@ export default function Home() {
   const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = `${current.id}-review.json`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   setNotice('Review record exported. Images are not included.');
  }
+ if (portal) return <AppointmentPortal account={account} doctorPortal={portal === 'doctor'} onBack={() => {
+  setPortal(null);
+  setConsultations(true);
+  window.history.replaceState(null, '', window.location.pathname + '#consultations');
+ }}/>;
+ if (consultations) return <Consultations account={account} onAppointments={() => setPortal('patient')} onBack={() => setConsultations(false)}/>;
  if (!advanced) return (
-  <div className="simple-dashboard">
-   <header className="simple-header">
-    <a href={homeUrl} className="brand"><span className="brandmark"><Eye size={23}/></span>retina<span>review</span></a>
-    <button type="button" className="simple-link" onClick={() => { setNotice(''); setAdvanced(true); }}>Research workspace <ArrowRight size={16}/></button>
+  <div className="consult-page simple-dashboard">
+   <header className="consult-header">
+    <a href={homeUrl} className="consult-brand"><span><Eye size={21} aria-hidden="true"/></span>RetinaReview</a>
+    <nav className="portal-nav" aria-label="Appointments">
+     {!account && <a className="consult-back" href="/login/">Sign in</a>}
+     <button type="button" className="consult-back" onClick={() => setConsultations(true)}>Book a consultation <ArrowRight size={16} aria-hidden="true"/></button>
+     {account && <button type="button" className="consult-back" onClick={() => setPortal('patient')}>My appointments</button>}
+    </nav>
    </header>
-   <main className="simple-main">
+   <main className="consult-main simple-main">
+    <div className="consult-intro">
     <h1>Check a retinal image</h1>
-    <p>Choose a photo of the back of the eye to see the model’s estimated diabetic retinopathy grade.</p>
-    <div className={current.image ? 'simple-grid has-image' : 'simple-grid'}>
-     <section className="simple-upload" aria-label="Image upload" onDragOver={event => event.preventDefault()} onDrop={event => {
+    <p>Upload a fundus photograph to see the estimated diabetic retinopathy grade.</p>
+    </div>
+    <div className="simple-grid">
+     <section className="simple-card" aria-labelledby="image-upload-title">
+      <header className="simple-card-header">
+       <span className="consult-icon"><FileImage size={21} aria-hidden="true"/></span>
+       <h2 id="image-upload-title">Retinal photograph</h2>
+      </header>
+      <div className={current.image ? 'simple-upload has-preview' : 'simple-upload'} onDragOver={event => event.preventDefault()} onDrop={event => {
       event.preventDefault();
       void upload(event.dataTransfer.files[0]);
      }}>
-      {current.image ? <img className="simple-preview" src={current.image} alt="Selected retinal image"/> : <span className="simple-upload-icon"><Upload size={27} aria-hidden="true"/></span>}
+      {current.image ? <img className="simple-preview" src={current.image} alt="Selected retinal image"/> : <>
+       <span className="simple-upload-icon"><Upload size={24} aria-hidden="true"/></span>
+       <p className="simple-upload-title">Drop a fundus image here</p>
+       <p>JPEG or PNG, up to 10 MB</p>
+      </>}
       <input hidden ref={input} type="file" accept="image/jpeg,image/png" aria-label="Retinal image" onChange={event => {
        const file = event.currentTarget.files?.[0];
        event.currentTarget.value = '';
        void upload(file);
       }}/>
-      <button type="button" className="primary" onClick={() => input.current?.click()}>{current.image ? 'Choose another image' : 'Choose an image'}</button>
-      {!current.image && <p>Or drop it here. JPEG or PNG, up to 10 MB.</p>}
+      </div>
+      <button type="button" className={current.image ? 'secondary' : 'primary'} onClick={() => input.current?.click()}><Upload size={16} aria-hidden="true"/> {current.image ? 'Choose another image' : 'Choose an image'}</button>
       {notice && <p role="alert" className="simple-error">{notice}</p>}
      </section>
-     {current.image && <RetiZeroPanel key={current.id} simple image={current.image} hash={current.imageSha256} savedGrade={current.drGrade} onGrade={grade => update({drGrade:grade})}/>}
+     <RetiZeroPanel key={current.id} simple image={current.image} hash={current.imageSha256} savedGrade={current.drGrade} onGrade={grade => update({drGrade:grade})}/>
     </div>
-    <p className="simple-footnote">For research use. A qualified eye care professional should interpret the image.</p>
+    <p className="consult-footnote"><ShieldCheck size={17} aria-hidden="true"/> For research use. A qualified eye care professional should interpret the result.</p>
    </main>
   </div>
  );

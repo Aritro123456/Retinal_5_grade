@@ -4,31 +4,105 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Sign in — RetinaReview</title>
   <style>
-    body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1515;color:#eaf8f3;font:16px system-ui,sans-serif}
-    main{width:min(420px,calc(100% - 40px));padding:32px;background:#142323;border:1px solid #37524a;border-radius:18px}
-    a{color:#a8f0ce} h1{margin-top:0} label{display:block;margin:16px 0 5px} input,button{box-sizing:border-box;width:100%;padding:12px;border-radius:8px;font:inherit}
-    input{background:#fff;border:1px solid #849e94;color:#17231f} button{margin-top:20px;background:#a8f0ce;border:0;color:#102820;cursor:pointer}
-    button:disabled{opacity:.6;cursor:wait} nav{display:flex;flex-wrap:wrap;gap:16px;margin-top:22px} #message{min-height:24px}
+    :root{color-scheme:light;--ink:#152b2a;--muted:#4e6563;--accent:#075b4c;--border:#cddfdb}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:linear-gradient(135deg,#e3f1ec,#f6faf9 58%);color:var(--ink);font:16px/1.5 Inter,"Segoe UI",sans-serif}
+    [hidden]{display:none!important}
+    a{color:var(--accent);font-weight:650;text-underline-offset:4px}
+    :is(a,button,input):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px max(20px,calc((100% - 1080px)/2));background:#fafffd;border-bottom:1px solid var(--border)}
+    .brand,.back{display:inline-flex;align-items:center;gap:10px;min-height:44px;text-decoration:none}
+    .brand{color:var(--ink);font-size:21px;letter-spacing:-.04em}
+    .back{font-size:14px}
+    .brand-icon{width:40px;height:40px}
+    main{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1fr);width:min(940px,calc(100% - 40px));margin:clamp(28px,6vw,72px) auto;border:1px solid var(--border);border-radius:22px;background:#fff;box-shadow:0 18px 52px #16433a14;overflow:hidden}
+    .cover{position:relative;min-height:100%;background:#173e35}
+    .cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:48% center}
+    .form-panel{padding:clamp(24px,5vw,54px)}
+    h1{margin:0;font-size:clamp(30px,4.5vw,44px);line-height:1.1;letter-spacing:-.045em}
+    .description{min-height:24px;margin:12px 0 22px;color:var(--muted)}
+    form{display:grid;gap:16px}
+    label{display:block;margin-bottom:7px;font-size:14px;font-weight:650}
+    input,button{font:inherit}
+    input{width:100%;min-height:46px;border:1px solid #9bb5af;border-radius:9px;padding:10px 12px;background:#f8fcfa;color:var(--ink)}
+    .password-control{position:relative}
+    .password-control input{padding-right:74px}
+    .password-toggle{position:absolute;right:5px;top:4px;min-width:61px;height:38px;padding:0 7px;border:0;border-radius:6px;background:transparent;color:var(--accent);font-size:13px;font-weight:650;cursor:pointer}
+    .password-toggle:hover{background:#e3f1ec}
+    #submit{min-height:46px;margin-top:4px;border:0;border-radius:9px;padding:10px 16px;background:var(--accent);color:#fff;font-weight:650;cursor:pointer}
+    #submit:hover:not(:disabled){background:#06493e}
+    #submit:disabled{opacity:.65;cursor:wait}
+    .account-help{display:flex;flex-wrap:wrap;gap:10px 20px;margin-top:22px;padding-top:16px;border-top:1px solid var(--border);font-size:14px}
+    #message{margin:0 0 16px;color:var(--accent);font-size:14px}
+    #message:empty{margin:0}
+    #message[data-error]{color:#983828}
+    @media(max-width:680px){main{grid-template-columns:1fr;max-width:480px}.cover{display:none}}
   </style>
 </head>
-<body><main><a href="/">← Home</a><h1 id="title">Sign in</h1><p id="message" role="status"></p>
-  <form id="form"><label for="email">Email</label><input id="email" type="email" autocomplete="email" required maxlength="254">
-  <div id="password-row"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required minlength="12"></div>
-  <button id="submit" type="submit">Sign in</button></form>
-  <nav><a href="?mode=register">Create account</a><a href="?mode=forgot">Forgot password?</a><a href="/login/">Sign in</a></nav>
+<body>
+<header class="topbar">
+  <a class="brand" href="../"><img class="brand-icon" src="../favicon.svg" alt="" width="40" height="40">RetinaReview</a>
+  <a class="back" href="../dashboard/">← Back to dashboard</a>
+</header>
+<main>
+  <div class="cover" aria-hidden="true"><img src="../media/ophthalmic-equipment.jpg" alt="" width="1280" height="720"></div>
+  <div class="form-panel">
+    <h1 id="title">Sign in</h1>
+    <p class="description" id="description">Patients and doctors use the email linked to their account.</p>
+    <p id="message" role="status" aria-live="polite"></p>
+    <form id="form">
+      <div id="email-row"><label for="email">Email address</label><input id="email" type="email" autocomplete="username" required maxlength="254"></div>
+      <div id="invitation-row" hidden><label for="invitation">Doctor invitation code</label><input id="invitation" type="password" autocomplete="off" minlength="24" maxlength="128"></div>
+      <div id="password-row"><label for="password">Password</label><div class="password-control">
+        <input id="password" type="password" autocomplete="current-password" required minlength="12" maxlength="1024">
+        <button class="password-toggle" id="password-toggle" type="button" aria-controls="password" aria-label="Show password">Show</button>
+      </div></div>
+      <button id="submit" type="submit">Sign in</button>
+    </form>
+    <nav class="account-help" aria-label="Account help"><a id="account-login" href="/login/" hidden>Back to sign in</a><a id="register" href="?mode=register">Create patient account</a><a id="register-doctor" href="?mode=register-doctor">Create doctor account</a><a id="forgot" href="?mode=forgot">Forgot password?</a></nav>
+  </div>
 </main><script>
-  const params=new URLSearchParams(location.search),reset=params.get('reset'),mode=reset?'reset':params.get('mode')||'login';
+  const params=new URLSearchParams(location.search),reset=params.get('reset'),requested=params.get('mode'),mode=reset?'reset':['forgot','register','register-doctor'].includes(requested)?requested:'login';
   const title=document.getElementById('title'),message=document.getElementById('message'),form=document.getElementById('form'),email=document.getElementById('email'),password=document.getElementById('password'),submit=document.getElementById('submit');
-  const labels={login:'Sign in',register:'Create account',forgot:'Reset password',reset:'Choose a new password'};
+  const labels={login:'Sign in',register:'Create patient account','register-doctor':'Create doctor account',forgot:'Reset password',reset:'Choose a new password'};
   title.textContent=submit.textContent=labels[mode]||labels.login;
+  const descriptions={login:'Patients and doctors use the email linked to their account.',register:'Create an account to book and manage eye consultations.','register-doctor':'Use the invitation code issued by your clinic to access the doctor portal.',forgot:'Enter the email address linked to your account.',reset:'Choose a password with at least 12 characters.'};
+  document.getElementById('description').textContent=descriptions[mode];
+  document.getElementById('account-login').hidden=mode==='login';
+  document.getElementById('register').hidden=mode==='register';
+  document.getElementById('register-doctor').hidden=mode==='register-doctor';
+  document.getElementById('forgot').hidden=mode==='forgot'||mode==='reset';
+  const invitation=document.getElementById('invitation');
+  document.getElementById('invitation-row').hidden=mode!=='register-doctor';
+  invitation.required=mode==='register-doctor';
+  const toggle=document.getElementById('password-toggle');
+  toggle.addEventListener('click',()=>{
+    const show=password.type==='password';
+    password.type=show?'text':'password';
+    toggle.textContent=show?'Hide':'Show';
+    toggle.setAttribute('aria-label',show?'Hide password':'Show password');
+  });
+  const next=params.get('return');
+  const appointment=/^#(?:consultations|consultation=[0-9a-f]{32})$/.test(next||'')?next:'';
+  if(appointment){
+    document.getElementById('register').href='?mode=register&return='+encodeURIComponent(appointment);
+    document.getElementById('account-login').href='?return='+encodeURIComponent(appointment);
+  }
+  if(mode==='register'||mode==='register-doctor'||mode==='reset')password.autocomplete='new-password';
   if(mode==='forgot'){document.getElementById('password-row').hidden=true;password.required=false}
-  if(mode==='reset'){email.previousElementSibling.hidden=true;email.hidden=true;email.required=false}
+  if(mode==='reset'){document.getElementById('email-row').hidden=true;email.required=false}
   if(params.has('verified'))message.textContent='Email verified. You can now sign in.';
   form.addEventListener('submit',async event=>{
-    event.preventDefault();submit.disabled=true;message.textContent='';
+    event.preventDefault();submit.disabled=true;message.textContent='';message.removeAttribute('data-error');
     const body=mode==='reset'?{token:reset,password:password.value}:mode==='forgot'?{email:email.value}:{email:email.value,password:password.value};
+    if(mode==='register-doctor')body.invitation=invitation.value.trim();
     try{const response=await fetch('/auth/'+mode,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const result=await response.json();if(!response.ok)throw Error(typeof result.detail==='string'?result.detail:'Request failed');
-      if(mode==='login')location.assign('/dashboard/');else message.textContent=result.message||'Password updated. Sign in now.';
-    }catch(error){message.textContent=error.message}finally{submit.disabled=false}
+      if(mode==='login'){
+        location.assign(result.role==='doctor'?'/dashboard/?portal=doctor':'/dashboard/'+(appointment||'?portal=patient'));
+      }else {
+        if(mode==='register-doctor')form.reset();
+        message.textContent=result.message||'Password updated. Sign in now.';
+      }
+    }catch(error){message.setAttribute('data-error','');message.textContent=error.message}finally{submit.disabled=false}
   });
 </script></body></html>
