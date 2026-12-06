@@ -1,6 +1,6 @@
 # RetinaReview
 
-[Run RetinaReview and the five-grade classifier locally with Docker Compose](deploy/README.md).
+[Download and run RetinaReview on your computer](docs/LOCAL-SETUP.md).
 
 [Software Requirements Specification (SRS)](docs/SRS.md)
 
