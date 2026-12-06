@@ -12,7 +12,7 @@ import './simple-dashboard.css';
 import Consultations, { appointmentReference } from './consultations';
 import AppointmentPortal from './appointment-portal';
 import type { Account } from './appointment-portal';
-import { homeUrl } from '../../lib/site-paths';
+import { homeUrl, isPagesPreview, localSetupUrl } from '../../lib/site-paths';
 import DiabetesPanel from './diabetes-panel';
 import RetiZeroPanel from './retizero-panel';
 import type { RetiZeroResult } from '../../lib/retizero';
@@ -49,6 +49,7 @@ export default function Home() {
  const reviewed = cases.filter(c => c.status === 'Reviewed').length;
  useEffect(() => () => urls.current.forEach(URL.revokeObjectURL), []);
  useEffect(() => {
+  if (isPagesPreview) return;
   if (appointmentReference() || window.location.hash === '#consultations') setConsultations(true);
   const requested = new URLSearchParams(window.location.search).get('portal');
   if (requested === 'doctor' || requested === 'patient') setPortal(requested);
@@ -120,16 +121,16 @@ export default function Home() {
   <div className="consult-page simple-dashboard">
    <header className="consult-header">
     <a href={homeUrl} className="consult-brand"><span><Eye size={21} aria-hidden="true"/></span>RetinaReview</a>
-    <nav className="portal-nav" aria-label="Appointments">
+    {isPagesPreview ? <a className="consult-back" href={localSetupUrl}>Run locally <ArrowRight size={16} aria-hidden="true"/></a> : <nav className="portal-nav" aria-label="Appointments">
      {!account && <a className="consult-back" href="/login/">Sign in</a>}
      <button type="button" className="consult-back" onClick={() => setConsultations(true)}>Book a consultation <ArrowRight size={16} aria-hidden="true"/></button>
      {account && <button type="button" className="consult-back" onClick={() => setPortal('patient')}>My appointments</button>}
-    </nav>
+    </nav>}
    </header>
    <main className="consult-main simple-main">
     <div className="consult-intro">
     <h1>Check a retinal image</h1>
-    <p>Upload a fundus photograph to see the estimated diabetic retinopathy grade.</p>
+    <p>{isPagesPreview ? 'Preview a fundus photograph in your browser.' : 'Upload a fundus photograph to see the estimated diabetic retinopathy grade.'}</p>
     </div>
     <div className="simple-grid">
      <section className="simple-card" aria-labelledby="image-upload-title">
@@ -155,7 +156,7 @@ export default function Home() {
       <button type="button" className={current.image ? 'secondary' : 'primary'} onClick={() => input.current?.click()}><Upload size={16} aria-hidden="true"/> {current.image ? 'Choose another image' : 'Choose an image'}</button>
       {notice && <p role="alert" className="simple-error">{notice}</p>}
      </section>
-     <RetiZeroPanel key={current.id} simple image={current.image} hash={current.imageSha256} savedGrade={current.drGrade} onGrade={grade => update({drGrade:grade})}/>
+     {isPagesPreview ? <section className="simple-card"><h2>Five-grade result</h2><p>Run RetinaReview locally to enable model grading, sign-in, and appointments. Image previews on this page stay in your browser.</p><a className="primary" href={localSetupUrl}>Local setup instructions</a></section> : <RetiZeroPanel key={current.id} simple image={current.image} hash={current.imageSha256} savedGrade={current.drGrade} onGrade={grade => update({drGrade:grade})}/>}
     </div>
     <p className="consult-footnote"><ShieldCheck size={17} aria-hidden="true"/> For research use. A qualified eye care professional should interpret the result.</p>
    </main>

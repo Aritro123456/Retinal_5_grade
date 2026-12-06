@@ -4,7 +4,7 @@
 
 [Software Requirements Specification (SRS)](docs/SRS.md)
 
-The protected VPS deployment uses Nginx, email accounts, and a same-origin API. See [deploy/README.md](deploy/README.md). GitHub Pages remains public until the VPS cutover; disable it after verifying the new site.
+The protected VPS deployment uses Nginx, email accounts, and a same-origin API. See [deploy/README.md](deploy/README.md).
 
 Frontend research prototype adapted from MotionSites' free AI Runtime visual reference by Ritu: https://motionsites.ai/?prompt=ai-runtime
 Original implementation: dark review workspace, mint accents, pill navigation, subtle entrance motion. No premium template assets or medical images are bundled.
@@ -69,12 +69,9 @@ Run `node --experimental-strip-types check-analysis.mjs` for import validation, 
 
 ## GitHub Pages
 
-Live site: https://aritro123456.github.io/Diabetes_Rectanomy/
-Dashboard: https://aritro123456.github.io/Diabetes_Rectanomy/dashboard/
+[Open the public frontend preview](https://aritro123456.github.io/Retinal_5_grade/). The preview includes the landing page and browser-local retinal image preview. Model inference, accounts, and bookings require the backend. [Run the full application locally](docs/LOCAL-SETUP.md).
 
-`npm run build:pages` builds the existing React screens as two static Vite entry points in `dist-pages`. `node check-pages.mjs` verifies the entry points and base-prefixed assets. Pushes to main run `.github/workflows/pages.yml` to test, build and deploy using GitHub Actions. The repository Pages source must be GitHub Actions.
-
-The original `npm run dev` / `npm run build` commands remain available for the existing Sites setup. GitHub Pages is public static hosting; no server, authentication, patient data or model inference is deployed. Uploaded images and review records remain browser-local.
+GitHub Actions builds and deploys the static frontend when changes are pushed to `main`.
 
 ## RetiZero image API
 
