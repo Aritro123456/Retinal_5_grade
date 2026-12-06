@@ -1,0 +1,41 @@
+flowchart LR
+    U[User / Reviewer]
+    subgraph WEBSITE[Website]
+        P1([1.0 Upload and preview image])
+        P2([2.0 Validate and process image])
+        P3([3.0 Run model inference])
+        P4([4.0 Select and display top disease])
+        P5([5.0 Record and export review])
+        P6([6.0 Manage account and session])
+    end
+    MODEL[(Model checkpoint)]
+    MEMORY[(Browser session state)]
+    DB[(SQLite account database)]
+    SMTP[SMTP email service]
+    FILE[Downloaded review file]
+
+    U -->|Fundus image| P1
+    P1 -->|Image bytes and image hash| P2
+    P2 -->|Validated image| P3
+    MODEL -->|Model weights loaded at startup| P3
+    P3 -->|14 label scores and model version| P4
+    P4 -->|Highest-ranked disease name| U
+    P4 -->|Case result| MEMORY
+    U -->|Assessment and notes| P5
+    MEMORY -->|Selected case and result| P5
+    P5 -->|Review updates| MEMORY
+    P5 -->|Exported review record| FILE
+
+    U -->|Registration or login credentials| P6
+    P6 -->|Account, token and session hashes| DB
+    DB -->|Account and session records| P6
+    P6 -->|Verification or reset email| SMTP
+    SMTP -->|Account link| U
+    P6 -->|Session cookie or account status| U
+
+    classDef external fill:#ffffff,stroke:#666;
+    classDef process fill:#ece9ff,stroke:#9370db;
+    classDef store fill:#fff8cf,stroke:#a39445;
+    class U,SMTP,FILE external;
+    class P1,P2,P3,P4,P5,P6 process;
+    class MODEL,MEMORY,DB store;

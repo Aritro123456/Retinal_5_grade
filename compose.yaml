@@ -1,0 +1,39 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: deploy/backend.Dockerfile
+    environment:
+      APP_ORIGIN: http://127.0.0.1:3001
+      AUTH_DB_PATH: /data/auth.sqlite3
+      RETIZERO_SOURCE: /opt/RetiZero
+      RETIZERO_CHECKPOINT: /models/RetiZero.pth
+      APTOS_DR_CHECKPOINT: /models/aptos-resnet50-state.pth
+      HF_HOME: /hf-cache
+    volumes:
+      - type: bind
+        source: ./backend/vendor/RetiZero
+        target: /opt/RetiZero
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./backend/models
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+      - ./.docker-cache/huggingface:/hf-cache
+      - local-auth:/data
+
+  frontend:
+    build:
+      context: .
+      dockerfile: deploy/frontend.Dockerfile
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:3001:80"
+
+volumes:
+  local-auth:

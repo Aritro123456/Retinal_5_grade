@@ -1,0 +1,10 @@
+{
+  "image_size": 448,
+  "patch_size": 16,
+  "dim": 192,
+  "depth": 4,
+  "heads": 6,
+  "local_grid": 2,
+  "local_overlap": 0.15,
+  "mask_ratio": 0.75
+}

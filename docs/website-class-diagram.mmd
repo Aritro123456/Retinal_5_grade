@@ -1,0 +1,181 @@
+classDiagram
+    direction LR
+
+    class LandingPage {
+        +openDashboard()
+    }
+    class Dashboard {
+        +cases: CaseRecord[]
+        +selectedCase: CaseRecord
+        +uploadImage()
+        +selectCase()
+        +saveReview()
+        +exportReview()
+    }
+    class CaseRecord {
+        +id: string
+        +eye: string
+        +imageSha256: string
+        +status: string
+        +grade: number
+        +notes: string
+        +review: string
+    }
+    class ImageQuality {
+        +width: number
+        +height: number
+        +brightness: number
+        +sharpness: number
+        +flags: string[]
+    }
+    class RetinaPredictionPanel {
+        +runPrediction()
+        +checkReadiness()
+        +displayTopDisease()
+    }
+    class RetinaResult {
+        +imageSha256: string
+        +model: string
+        +scoreType: string
+        +scores: DiseaseScore[]
+    }
+    class DiseaseScore {
+        +label: string
+        +score: number
+    }
+    class DiabetesPanel {
+        +checkReadiness()
+        +submitMeasurements()
+    }
+    class PredictionRequest {
+        +pregnancies: int
+        +glucose: float
+        +blood_pressure: float
+        +skin_thickness: float
+        +insulin: float
+        +bmi: float
+        +diabetes_pedigree_function: float
+        +age: int
+    }
+    class PredictionResponse {
+        +prediction: int
+        +risk: string
+        +probability: float
+        +model_version: string
+    }
+    class CaseTools {
+        +importModelOutput()
+        +exportReport()
+    }
+    class ImportedPrediction {
+        +imageSha256: string
+        +model: string
+        +probabilities: number[]
+        +calibration: string
+        +heatmap: optional
+    }
+    class EvaluationTools {
+        +importRuns()
+        +compareRuns()
+        +calculateMetrics()
+    }
+    class EvaluationRun {
+        +id: string
+        +model: string
+        +dataset: string
+        +split: string
+        +rows: EvaluationRow[]
+    }
+    class EvaluationRow {
+        +id: string
+        +trueGrade: int
+        +predictedGrade: int
+    }
+    class FastAPIService {
+        +startup()
+        +health()
+        +retinaHealth()
+        +predictImage()
+        +predictMeasurements()
+    }
+    class RetiZeroPredictor {
+        +ready(): bool
+        +load()
+        +predict(image, imageHash)
+    }
+    class Predictor {
+        +ready(): bool
+        +load()
+        +predict(request)
+    }
+    class AuthService {
+        +register()
+        +verifyEmail()
+        +login()
+        +logout()
+        +checkSession()
+        +forgotPassword()
+        +resetPassword()
+    }
+    class UserAccount {
+        +id: int
+        +email: string
+        +password_hash: string
+        +verified: bool
+    }
+    class Session {
+        +hash: string
+        +user_id: int
+        +expires: int
+    }
+    class AccountToken {
+        +hash: string
+        +user_id: int
+        +purpose: string
+        +expires: int
+    }
+    class SQLiteAccountStore {
+        +users
+        +sessions
+        +tokens
+    }
+    class SMTPMailer {
+        +sendVerificationLink()
+        +sendResetLink()
+    }
+
+    LandingPage ..> Dashboard : opens
+    Dashboard "1" *-- "0..*" CaseRecord : session state
+    CaseRecord "1" *-- "0..1" ImageQuality
+    CaseRecord "1" *-- "0..1" RetinaResult
+    CaseRecord "1" *-- "0..1" ImportedPrediction
+    Dashboard --> RetinaPredictionPanel
+    Dashboard --> DiabetesPanel
+    Dashboard --> CaseTools
+    Dashboard --> EvaluationTools
+    RetinaResult "1" *-- "14" DiseaseScore
+    RetinaPredictionPanel ..> FastAPIService : HTTP image requests
+    RetinaPredictionPanel ..> RetinaResult : reads ranking
+    DiabetesPanel ..> PredictionRequest : creates
+    DiabetesPanel ..> FastAPIService : HTTP numeric requests
+    DiabetesPanel ..> PredictionResponse : displays
+    CaseTools ..> ImportedPrediction
+    EvaluationTools --> EvaluationRun
+    EvaluationRun "1" *-- "0..*" EvaluationRow
+    FastAPIService --> RetiZeroPredictor
+    FastAPIService --> Predictor
+    RetiZeroPredictor ..> RetinaResult : returns
+    Predictor ..> PredictionRequest : accepts
+    Predictor ..> PredictionResponse : returns
+    FastAPIService --> AuthService
+    AuthService --> SQLiteAccountStore
+    AuthService --> SMTPMailer
+    SQLiteAccountStore o-- UserAccount
+    SQLiteAccountStore o-- Session
+    SQLiteAccountStore o-- AccountToken
+    UserAccount "1" --> "0..*" Session
+    UserAccount "1" --> "0..*" AccountToken
+
+    note for Dashboard "React components and helper modules are shown as conceptual classes. Cases and review data remain in browser session memory."
+    note for SQLiteAccountStore "Persists accounts and authentication records, not patient images or review cases."
+    note for RetiZeroPredictor "Current connected image model; the proposed global-local classifier is not implemented here."

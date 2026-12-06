@@ -1,0 +1,17 @@
+{
+  "dataset_root": "../Dataset",
+  "mapped_csv": "mapped_labels_all_splits.csv",
+  "manifest": "training_manifest.csv",
+  "image_folders": {
+    "RFMiD": {
+      "train": "7505822/RFMiD2_0/Training_set",
+      "val": "7505822/RFMiD2_0/Validation_set",
+      "test": "7505822/RFMiD2_0/Test_set"
+    },
+    "IDRiD": {
+      "train": "B. Disease Grading/1. Original Images/a. Training Set",
+      "val": "B. Disease Grading/1. Original Images/a. Training Set",
+      "test": "B. Disease Grading/1. Original Images/b. Testing Set"
+    }
+  }
+}

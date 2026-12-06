@@ -1,0 +1,58 @@
+classDiagram
+direction LR
+class Dashboard {
+  +selectedCase
+  +uploadImage()
+  +saveReview()
+}
+class CaseRecord {
+  +id
+  +imageHash
+  +notes
+}
+class PredictionPanel {
+  +requestPrediction()
+  +displayTopDisease()
+}
+class FastAPIService {
+  +health()
+  +predictImage()
+  +predictMeasurements()
+}
+class ModelPredictor {
+  +load()
+  +predict()
+}
+class PredictionResult {
+  +modelVersion
+  +diseaseScores
+}
+class AuthService {
+  +register()
+  +login()
+  +verifyEmail()
+}
+class AccountStore {
+  +users
+  +sessions
+  +read()
+  +write()
+}
+class UserAccount {
+  +email
+  +passwordHash
+  +verified
+}
+class Session {
+  +tokenHash
+  +expires
+}
+Dashboard "1" *-- "0..*" CaseRecord
+Dashboard --> PredictionPanel
+PredictionPanel ..> FastAPIService : HTTP
+FastAPIService --> ModelPredictor
+ModelPredictor ..> PredictionResult : returns
+FastAPIService --> AuthService
+AuthService --> AccountStore
+AccountStore o-- UserAccount
+UserAccount "1" -- "0..*" Session

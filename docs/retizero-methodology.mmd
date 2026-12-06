@@ -1,0 +1,47 @@
+flowchart TB
+    %% Source: RetiZero methodology figure supplied by the user.
+    %% Paper: https://www.nature.com/articles/s41467-025-60577-9
+
+    subgraph research[Original RetiZero research]
+        direction TB
+        public[Public fundus datasets]
+        literature[Ophthalmic literature]
+        online[Online image and text resources]
+        curate[Ophthalmologist collection and cleaning]
+        pairs[341,896 fundus image and text pairs]
+
+        public --> curate
+        literature --> curate
+        online --> curate
+        curate --> pairs
+
+        pairs --> imageEncoder[MAE-based image encoder with low-rank adaptation]
+        pairs --> textEncoder[Text encoder for disease descriptions]
+        imageEncoder --> training[Contrastive learning and uncertainty calibration]
+        textEncoder --> training
+        training --> checkpoint[Pretrained RetiZero checkpoint]
+
+        checkpoint --> zeroShot[Task I: zero-shot disease recognition]
+        checkpoint --> retrieval[Task II: image-to-image retrieval]
+        checkpoint --> clinical[Task III: clinician assistance]
+        checkpoint --> internal[Task IV: internal-domain fine-tuning]
+        checkpoint --> fewShot[Task V: few-shot fine-tuning]
+        checkpoint --> crossDomain[Task VI: cross-domain fine-tuning]
+    end
+
+    subgraph project[This project's implemented methodology]
+        direction TB
+        upload[User opens a retinal fundus image]
+        validate[Validate JPEG or PNG and image size]
+        api[FastAPI image prediction endpoint]
+        prompts[14 candidate disease labels]
+        rank[Rank labels with uncalibrated relative scores]
+        review[Display ranking beside separate human review]
+
+        upload --> validate --> api
+        prompts --> api
+        api --> rank --> review
+    end
+
+    checkpoint -.->|load pretrained weights; no project training| api
+    zeroShot -.->|research method used by project| rank

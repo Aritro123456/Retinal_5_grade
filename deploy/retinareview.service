@@ -1,0 +1,17 @@
+[Unit]
+Description=RetinaReview backend
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=retinareview
+Group=retinareview
+WorkingDirectory=/srv/retinareview/backend
+EnvironmentFile=/etc/retinareview/backend.env
+StateDirectory=retinareview
+ExecStart=/srv/retinareview/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1
+Restart=on-failure
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

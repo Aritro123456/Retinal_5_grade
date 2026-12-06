@@ -1,0 +1,27 @@
+flowchart LR
+    subgraph INPUT[Image upload]
+        direction TB
+        START((Start)) --> OPEN[Open dashboard and upload image]
+        OPEN --> VALID{Valid image?}
+        VALID -- No --> ERROR[Show upload error]
+        ERROR --> OPEN
+        VALID -- Yes --> PREVIEW[Preview image and create case]
+    end
+    subgraph PROCESS[Backend analysis]
+        direction TB
+        SEND[Send image to backend] --> READY{Model ready?}
+        READY -- Yes --> INFERENCE[Preprocess and run inference]
+        READY -- No --> FAILURE[Show error and allow retry]
+        INFERENCE --> SUCCESS{Prediction successful?}
+        SUCCESS -- No --> FAILURE
+        FAILURE --> SEND
+    end
+    subgraph OUTPUT[Prediction result]
+        direction TB
+        RESULT[Receive 14 candidate results] --> TOP[Select highest-scoring label]
+        TOP --> DISPLAY[Display disease name only]
+        DISPLAY --> REVIEW[Optional manual review and export]
+        REVIEW --> END((End))
+    end
+    PREVIEW --> SEND
+    SUCCESS -- Yes --> RESULT

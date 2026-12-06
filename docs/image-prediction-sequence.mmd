@@ -1,0 +1,32 @@
+sequenceDiagram
+    autonumber
+    actor User
+    participant Dashboard
+    participant API as FastAPI Backend
+    participant Model as Model_Retina
+
+    Note over API,Model: Backend startup
+    API->>Model: Load checkpoint and runtime once
+    Model-->>API: Report model readiness
+
+    User->>Dashboard: Upload JPEG or PNG
+    Dashboard->>Dashboard: Validate image, preview, calculate SHA-256
+    Dashboard->>API: POST /predict/image with image bytes
+    activate API
+    API->>API: Validate size, format and dimensions
+    alt Invalid image
+        API-->>Dashboard: Validation error
+        Dashboard-->>User: Show upload error
+    else Model unavailable
+        API-->>Dashboard: HTTP 503
+        Dashboard-->>User: Show model unavailable
+    else Valid image and model ready
+        API->>Model: Preprocess and run inference
+        activate Model
+        Model-->>API: 14 label scores
+        deactivate Model
+        API-->>Dashboard: JSON: scores, model version, image hash
+        Dashboard->>Dashboard: Validate response and select highest score
+        Dashboard-->>User: Display disease name only
+    end
+    deactivate API

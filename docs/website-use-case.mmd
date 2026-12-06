@@ -1,0 +1,35 @@
+flowchart LR
+    USER["User / Reviewer"]
+    RESEARCHER["Researcher"]
+    EMAIL["Email Service"]
+
+    subgraph SYSTEM["RetinaReview Website"]
+        ACCOUNT(["Register / Verify Email"])
+        LOGIN(["Log In / Log Out"])
+        RESET(["Reset Password"])
+        UPLOAD(["Upload Fundus Image"])
+        VALIDATE(["Validate Image"])
+        ANALYZE(["Analyze Image"])
+        RESULT(["View Highest-ranked Disease"])
+        REVIEW(["Record Assessment and Notes"])
+        EXPORT(["Export Review"])
+        EVALUATE(["Import and Evaluate Model Results"])
+        DIABETES(["Submit Diabetes Measurements"])
+    end
+
+    USER --- ACCOUNT
+    USER --- LOGIN
+    USER --- RESET
+    USER --- UPLOAD
+    USER --- ANALYZE
+    USER --- RESULT
+    USER --- REVIEW
+    USER --- EXPORT
+    USER --- DIABETES
+    RESEARCHER --- EVALUATE
+    UPLOAD -. "«include»" .-> VALIDATE
+    ACCOUNT --- EMAIL
+    RESET --- EMAIL
+
+    classDef actor fill:#fff,stroke:#555;
+    class USER,RESEARCHER,EMAIL actor;

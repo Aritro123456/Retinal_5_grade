@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sign in — RetinaReview</title>
+  <style>
+    body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1515;color:#eaf8f3;font:16px system-ui,sans-serif}
+    main{width:min(420px,calc(100% - 40px));padding:32px;background:#142323;border:1px solid #37524a;border-radius:18px}
+    a{color:#a8f0ce} h1{margin-top:0} label{display:block;margin:16px 0 5px} input,button{box-sizing:border-box;width:100%;padding:12px;border-radius:8px;font:inherit}
+    input{background:#fff;border:1px solid #849e94;color:#17231f} button{margin-top:20px;background:#a8f0ce;border:0;color:#102820;cursor:pointer}
+    button:disabled{opacity:.6;cursor:wait} nav{display:flex;flex-wrap:wrap;gap:16px;margin-top:22px} #message{min-height:24px}
+  </style>
+</head>
+<body><main><a href="/">← Home</a><h1 id="title">Sign in</h1><p id="message" role="status"></p>
+  <form id="form"><label for="email">Email</label><input id="email" type="email" autocomplete="email" required maxlength="254">
+  <div id="password-row"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required minlength="12"></div>
+  <button id="submit" type="submit">Sign in</button></form>
+  <nav><a href="?mode=register">Create account</a><a href="?mode=forgot">Forgot password?</a><a href="/login/">Sign in</a></nav>
+</main><script>
+  const params=new URLSearchParams(location.search),reset=params.get('reset'),mode=reset?'reset':params.get('mode')||'login';
+  const title=document.getElementById('title'),message=document.getElementById('message'),form=document.getElementById('form'),email=document.getElementById('email'),password=document.getElementById('password'),submit=document.getElementById('submit');
+  const labels={login:'Sign in',register:'Create account',forgot:'Reset password',reset:'Choose a new password'};
+  title.textContent=submit.textContent=labels[mode]||labels.login;
+  if(mode==='forgot'){document.getElementById('password-row').hidden=true;password.required=false}
+  if(mode==='reset'){email.previousElementSibling.hidden=true;email.hidden=true;email.required=false}
+  if(params.has('verified'))message.textContent='Email verified. You can now sign in.';
+  form.addEventListener('submit',async event=>{
+    event.preventDefault();submit.disabled=true;message.textContent='';
+    const body=mode==='reset'?{token:reset,password:password.value}:mode==='forgot'?{email:email.value}:{email:email.value,password:password.value};
+    try{const response=await fetch('/auth/'+mode,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const result=await response.json();if(!response.ok)throw Error(typeof result.detail==='string'?result.detail:'Request failed');
+      if(mode==='login')location.assign('/dashboard/');else message.textContent=result.message||'Password updated. Sign in now.';
+    }catch(error){message.textContent=error.message}finally{submit.disabled=false}
+  });
+</script></body></html>

@@ -1,0 +1,38 @@
+flowchart LR
+    %% RetiZero model architecture, adapted from Wang et al. (2025).
+    %% Solid arrows: inference path. Dashed arrows: pre-training objectives only.
+
+    subgraph IMAGE[Image branch]
+        I[Fundus image] --> E[RETFound MAE-pretrained<br/>vision transformer]
+        E --> L[LoRA adaptation on<br/>query and value layers<br/>rank = 8]
+        L --> IP[Linear projection<br/>and L2 normalization]
+        IP --> IV[512-dimensional<br/>image embedding]
+    end
+
+    subgraph TEXT[Text branch]
+        T[Retinal disease<br/>description] --> B[BioClinicalBERT<br/>text encoder]
+        B --> TP[Linear projection<br/>and L2 normalization]
+        TP --> TV[512-dimensional<br/>text embedding]
+    end
+
+    IV --> S[Cosine similarity<br/>image vs. descriptions]
+    TV --> S
+    S --> R[Rank candidate<br/>retinal conditions]
+
+    subgraph TRAIN[Original RetiZero pre-training only]
+        C[Image-text contrastive loss]
+        U[Softplus evidence and<br/>Dirichlet uncertainty calibration]
+    end
+    S -. paired image-text learning .-> C
+    S -. uncertainty-aware learning .-> U
+
+    classDef input fill:#e9f5ff,stroke:#2c73a6,color:#102e48;
+    classDef encoder fill:#e4f7f2,stroke:#24826f,color:#123b35;
+    classDef embed fill:#eeeafe,stroke:#7464a8,color:#29214a;
+    classDef result fill:#fff0df,stroke:#c97a30,color:#543415;
+    classDef training fill:#f4f4f4,stroke:#888,color:#333;
+    class I,T input;
+    class E,L,B,IP,TP encoder;
+    class IV,TV,S embed;
+    class R result;
+    class C,U training;
